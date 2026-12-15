@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LogiTrack - DFS Logistics</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="logo">
+            <h2>LogiTrack</h2>
+            <span>Logistics Network System</span>
+        </div>
+
+        <div class="header-info">
+            Amazon Delivery Dataset
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="welcome">
+            <h1>Dashboard Logistik</h1>
+
+            <p>
+                Sistem pemeriksaan keterhubungan jaringan
+                pengiriman menggunakan algoritma DFS.
+            </p>
+        </section>
+
+        <section class="stats">
+
+            <div class="card">
+                <span>Total Pengiriman Valid</span>
+                 <h2 id="statValid">Memuat...</h2>
+            </div>
+
+            <div class="card">
+                <span>Total Vertex</span>
+                <h2 id="statVertex">Memuat...</h2>
+            </div>
+
+            <div class="card">
+                <span>Total Edge</span>
+                <h2 id="statEdge">Memuat...</h2>
+            </div>
+
+            <div class="card">
+                <span>Algoritma</span>
+                <h2>DFS</h2>
+            </div>
+
+        </section>
+
+        <section class="search-section">
+
+            <h2>Pencarian Keterhubungan Lokasi</h2>
+
+            <p>
+                Pilih dua lokasi untuk memeriksa
+                keterhubungan jaringan pengiriman.
+            </p>
+
+            <div class="form-group">
+
+                <div>
+                    <label>Lokasi Awal (ID)</label>
+                    
+                        <select id="awal">
+                            <option value="">Memuat lokasi...</option>
+                        </select>
+                    
+                </div>
+
+                <div>
+                    <label>Lokasi Tujuan (ID)</label>
+
+                    <select id="tujuan">
+                        <option value="">Memuat lokasi...</option>
+                     </select>
+                    
+                </div>
+
+            </div>
+
+            <button id="btnCari">
+                Cari Keterhubungan DFS
+            </button>
+
+            <div id="hasil" class="result">
+                Hasil pencarian akan ditampilkan di sini.
+            </div>
+
+        </section>
+
+        <section class="graph-section">
+
+            <h2>Jaringan Distribusi</h2>
+
+            <p>
+                Visualisasi hubungan antarlokasi pengiriman.
+            </p>
+
+            <div id="graphCanvas" class="graph-placeholder">
+                 Visualisasi Graph akan ditampilkan di sini.
+            </div>
+
+        </section>
+
+        <!-- ANALISIS KOMPLEKSITAS -->
+<section class="analysis-section">
+
+    <h2>Analisis Kompleksitas Algoritma</h2>
+
+    <p>
+        Analisis kinerja algoritma Depth-First Search
+        pada jaringan distribusi pengiriman.
+    </p>
+
+    <div class="complexity-result">
+        <span>Kompleksitas Waktu</span>
+        <h1>O(V + E)</h1>
+        <small>Depth-First Search</small>
+    </div>
+
+    <div class="complexity-grid">
+
+        <div class="complexity-card">
+            <span>Jumlah Vertex (V)</span>
+            <h2 id="analysisVertex">2.562</h2>
+        </div>
+
+        <div class="complexity-card">
+            <span>Jumlah Edge (E)</span>
+            <h2 id="analysisEdge">3.066</h2>
+        </div>
+
+    </div>
+
+    <div class="analysis-explanation">
+
+        <h3>Analisis Waktu</h3>
+
+        <p>
+            DFS mengunjungi setiap vertex paling banyak
+            satu kali dan memeriksa hubungan antarlokasi
+            melalui Adjacency List.
+        </p>
+
+        <h3>Analisis Ruang</h3>
+
+        <p>
+            Struktur visited, parent, urutan kunjungan,
+            dan stack rekursi membutuhkan ruang tambahan
+            sebesar O(V).
+        </p>
+
+    </div>
+
+</section>
+
+        <footer>
+            <p>
+                LogiTrack | Analisis Kompleksitas Algoritma
+            </p>
+
+            <p>Depth-First Search — O(V + E)</p>
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

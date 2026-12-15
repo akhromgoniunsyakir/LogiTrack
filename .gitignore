@@ -1,0 +1,10 @@
+﻿bin/
+obj/
+*.exe
+*.o
+*.obj
+*.layout
+.vscode/
+.DS_Store
+Thumbs.db
+Data/amazon_delivery.csv

@@ -1,0 +1,379 @@
+
+/* ==============================
+   LOGITRACK - MINIMALIST DESIGN
+   ============================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.6;
+}
+
+/* HEADER */
+
+.header {
+    background: #ffffff;
+    border-bottom: 1px solid #e8edf3;
+    padding: 18px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo h2 {
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    color: #173b63;
+}
+
+.logo span {
+    font-size: 12px;
+    color: #8290a3;
+}
+
+.header-info {
+    font-size: 12px;
+    color: #52657c;
+    background: #f1f5f9;
+    padding: 8px 14px;
+    border-radius: 6px;
+}
+
+/* MAIN CONTAINER */
+
+.container {
+    width: 86%;
+    max-width: 1180px;
+    margin: 42px auto;
+}
+
+/* WELCOME SECTION */
+
+.welcome {
+    margin-bottom: 32px;
+}
+
+.welcome h1 {
+    font-size: 29px;
+    font-weight: 650;
+    letter-spacing: -1px;
+    color: #172b44;
+    margin-bottom: 7px;
+}
+
+.welcome p {
+    font-size: 14px;
+    color: #718096;
+}
+
+/* STATISTICS */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    padding: 23px;
+    transition: 0.2s ease;
+}
+
+.card:hover {
+    border-color: #b8cce1;
+    transform: translateY(-2px);
+}
+
+.card span {
+    font-size: 12px;
+    color: #8290a3;
+    font-weight: 500;
+}
+
+.card h2 {
+    font-size: 28px;
+    margin-top: 9px;
+    color: #173b63;
+    font-weight: 650;
+}
+
+/* SEARCH SECTION */
+
+.search-section,
+.graph-section {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    padding: 28px;
+    margin-top: 24px;
+}
+
+.search-section h2,
+.graph-section h2 {
+    font-size: 18px;
+    color: #20354d;
+    margin-bottom: 5px;
+}
+
+.search-section p,
+.graph-section p {
+    font-size: 13px;
+    color: #8290a3;
+}
+
+/* INPUT FORM */
+
+.form-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 24px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 9px;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #dce3eb;
+    border-radius: 6px;
+    outline: none;
+    font-size: 14px;
+    color: #26384d;
+    background: #ffffff;
+}
+
+input:focus,
+select:focus {
+    border-color: #367bb5;
+    box-shadow: 0 0 0 3px #367bb51a;
+}
+
+/* BUTTON */
+
+button {
+    margin-top: 22px;
+    padding: 12px 20px;
+    background: #214f7d;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+button:hover {
+    background: #173b63;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+/* SEARCH RESULT */
+
+.result {
+    margin-top: 20px;
+    padding: 17px;
+    background: #f8fafc;
+    border: 1px solid #e8edf3;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* GRAPH VISUALIZATION */
+
+.graph-placeholder {
+    min-height: 260px;
+    margin-top: 20px;
+    background: #fbfdff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* FOOTER */
+
+footer {
+    margin-top: 42px;
+    padding: 22px 10px;
+    border-top: 1px solid #e8edf3;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+
+    .container {
+        width: 92%;
+        margin: 28px auto;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .form-group {
+        grid-template-columns: 1fr;
+    }
+
+    .header {
+        padding: 16px 4%;
+    }
+
+    .welcome h1 {
+        font-size: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .header-info {
+        display: none;
+    }
+
+    .search-section,
+    .graph-section {
+        padding: 20px;
+    }
+}
+.result {
+    white-space: pre-line;
+    line-height: 1.8;
+}
+/* VISUALISASI GRAPH */
+
+#graphCanvas {
+    display: block;
+    min-height: 190px;
+    padding: 18px;
+    overflow-x: auto;
+    background: #fbfdff;
+}
+
+#graphCanvas p {
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+#graphCanvas svg {
+    display: block;
+    max-width: none;
+}
+
+#graphCanvas svg circle {
+    transition: fill 0.2s ease;
+}
+/* ANALISIS KOMPLEKSITAS */
+
+.analysis-section {
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 9px;
+    padding: 28px;
+    margin-top: 24px;
+}
+
+.analysis-section h2 {
+    font-size: 18px;
+    color: #20354d;
+}
+
+.analysis-section > p {
+    font-size: 13px;
+    color: #8290a3;
+    margin-top: 5px;
+}
+
+.complexity-result {
+    margin-top: 22px;
+    padding: 24px;
+    background: #f3f7fb;
+    border-radius: 7px;
+}
+
+.complexity-result span,
+.complexity-card span {
+    font-size: 12px;
+    color: #8290a3;
+}
+
+.complexity-result h1 {
+    font-size: 32px;
+    color: #214f7d;
+    margin: 8px 0;
+}
+
+.complexity-result small {
+    color: #64748b;
+}
+
+.complexity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.complexity-card {
+    padding: 20px;
+    border: 1px solid #e8edf3;
+    border-radius: 7px;
+}
+
+.complexity-card h2 {
+    margin-top: 8px;
+    font-size: 25px;
+    color: #214f7d;
+}
+
+.analysis-explanation {
+    margin-top: 22px;
+}
+
+.analysis-explanation h3 {
+    font-size: 14px;
+    color: #334e68;
+    margin-bottom: 6px;
+}
+
+.analysis-explanation p {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.8;
+    margin-bottom: 18px;
+}

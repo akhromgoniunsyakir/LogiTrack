@@ -1,0 +1,331 @@
+
+const tombol = document.getElementById("btnCari");
+const hasil = document.getElementById("hasil");
+const areaGraf = document.getElementById("graphCanvas");
+
+// Membuat elemen SVG
+function buatSVG(tag, atribut = {}) {
+    const elemen = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        tag
+    );
+
+    Object.entries(atribut).forEach(([nama, nilai]) => {
+        elemen.setAttribute(nama, nilai);
+    });
+
+    return elemen;
+}
+
+// Membuat visualisasi Graph dari hasil DFS
+function tampilkanGraph(data) {
+
+    areaGraf.innerHTML = "";
+
+    const nodes = data.terhubung
+        ? data.jalur
+        : data.urutan;
+
+    if (!nodes || nodes.length === 0) {
+        areaGraf.textContent = "Tidak ada simpul yang ditampilkan.";
+        return;
+    }
+
+    // Membatasi tampilan agar graf tetap ringan
+    const batas = 12;
+    const nodesTampil = nodes.slice(0, batas);
+
+    const keterangan = document.createElement("p");
+
+    keterangan.textContent = data.terhubung
+        ? "Jalur ditemukan menggunakan algoritma DFS."
+        : "Simpul yang telah diperiksa. Tidak ditemukan jalur.";
+
+    areaGraf.appendChild(keterangan);
+
+    const jarak = 155;
+    const lebar = Math.max(420, nodesTampil.length * jarak);
+    const tinggi = 170;
+
+    const svg = buatSVG("svg", {
+        viewBox: `0 0 ${lebar} ${tinggi}`,
+        width: lebar,
+        height: tinggi
+    });
+
+    // Membuat tanda panah
+    const defs = buatSVG("defs");
+
+    const marker = buatSVG("marker", {
+        id: "arahPanah",
+        markerWidth: 9,
+        markerHeight: 9,
+        refX: 8,
+        refY: 3,
+        orient: "auto"
+    });
+
+    const kepalaPanah = buatSVG("path", {
+        d: "M0,0 L0,6 L9,3 Z",
+        fill: "#3479ad"
+    });
+
+    marker.appendChild(kepalaPanah);
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    const posisiY = 65;
+
+    // Menggambar hubungan hanya jika jalur benar-benar ditemukan
+    if (data.terhubung) {
+
+        for (let i = 0; i < nodesTampil.length - 1; i++) {
+
+            const x1 = 55 + i * jarak + 27;
+            const x2 = 55 + (i + 1) * jarak - 30;
+
+            const garis = buatSVG("line", {
+                x1: x1,
+                y1: posisiY,
+                x2: x2,
+                y2: posisiY,
+                stroke: "#3479ad",
+                "stroke-width": 2.5,
+                "marker-end": "url(#arahPanah)"
+            });
+
+            svg.appendChild(garis);
+        }
+    }
+
+    // Menggambar setiap vertex
+    nodesTampil.forEach((node, i) => {
+
+        const x = 55 + i * jarak;
+
+        let warna = "#64748b";
+
+        if (data.terhubung && i === 0) {
+            warna = "#214f7d";
+        }
+
+        if (
+            data.terhubung &&
+            i === nodesTampil.length - 1 &&
+            nodes.length <= batas
+        ) {
+            warna = "#25845d";
+        }
+
+        const lingkaran = buatSVG("circle", {
+            cx: x,
+            cy: posisiY,
+            r: 26,
+            fill: warna
+        });
+
+        svg.appendChild(lingkaran);
+
+        const nomor = buatSVG("text", {
+            x: x,
+            y: posisiY + 5,
+            "text-anchor": "middle",
+            fill: "#ffffff",
+            "font-size": 14,
+            "font-weight": "bold"
+        });
+
+        nomor.textContent = node.id;
+        svg.appendChild(nomor);
+
+        const label = buatSVG("text", {
+            x: x,
+            y: 112,
+            "text-anchor": "middle",
+            fill: "#475569",
+            "font-size": 10
+        });
+
+        label.textContent = node.lokasi;
+        svg.appendChild(label);
+    });
+
+    areaGraf.appendChild(svg);
+
+    if (nodes.length > batas) {
+
+        const catatan = document.createElement("p");
+
+        catatan.textContent =
+            `Visualisasi menampilkan ${batas} dari ${nodes.length} simpul. ` +
+            "Urutan lengkap tetap tersedia pada hasil DFS.";
+
+        areaGraf.appendChild(catatan);
+    }
+}
+
+// Mengirim permintaan pencarian ke backend C++
+tombol.addEventListener("click", async function () {
+
+    const awalText = document.getElementById("awal").value;
+    const tujuanText = document.getElementById("tujuan").value;
+
+    if (awalText === "" || tujuanText === "") {
+        hasil.textContent = "Silakan isi lokasi awal dan tujuan.";
+        return;
+    }
+
+    const awal = Number(awalText);
+    const tujuan = Number(tujuanText);
+
+    if (!Number.isInteger(awal) || !Number.isInteger(tujuan)) {
+        hasil.textContent = "ID lokasi harus berupa bilangan bulat.";
+        return;
+    }
+
+    tombol.disabled = true;
+    tombol.textContent = "Sedang mencari...";
+
+    try {
+
+        const response = await fetch("/api/dfs", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                awal: awal,
+                tujuan: tujuan
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            hasil.textContent =
+                data.pesan || "Terjadi kesalahan pencarian.";
+            areaGraf.innerHTML = "";
+            return;
+        }
+
+        const urutan = data.urutan
+            .map(item => item.id)
+            .join(" -> ");
+
+        const jalur = data.jalur.length > 0
+            ? data.jalur.map(item =>
+                `${item.id} (${item.lokasi})`
+              ).join(" -> ")
+            : "Tidak ditemukan";
+
+        hasil.textContent =
+            `Status: ${data.terhubung ? "TERHUBUNG" : "TIDAK TERHUBUNG"}\n` +
+            `Urutan DFS: ${urutan || "Tidak ada"}\n` +
+            `Jalur: ${jalur}\n` +
+            `Vertex dikunjungi: ${data.jumlah_dikunjungi}\n` +
+            `Kompleksitas: ${data.kompleksitas}`;
+
+        // Menampilkan visualisasi graf
+        tampilkanGraph(data);
+
+    }
+    catch (error) {
+
+        hasil.textContent =
+            "Gagal menghubungi server C++. Pastikan server berjalan.";
+
+    }
+    finally {
+
+        tombol.disabled = false;
+        tombol.textContent = "Cari Keterhubungan DFS";
+    }
+});
+// Mengambil statistik dari backend C++
+async function muatStatistik() {
+
+    try {
+        const response = await fetch("/api/stats");
+        const data = await response.json();
+
+        document.getElementById("statValid").textContent =
+            data.data_valid.toLocaleString("id-ID");
+
+        document.getElementById("statVertex").textContent =
+            data.vertex.toLocaleString("id-ID");
+
+        document.getElementById("statEdge").textContent =
+            data.edge.toLocaleString("id-ID");
+
+        document.getElementById("analysisVertex").textContent =
+             data.vertex.toLocaleString("id-ID");
+
+        document.getElementById("analysisEdge").textContent =
+            data.edge.toLocaleString("id-ID");    
+
+    }
+    catch (error) {
+        console.error("Kesalahan statistik:", error);
+    }
+}
+
+muatStatistik();
+
+// Mengambil daftar lokasi dari backend C++
+async function muatDaftarLokasi() {
+
+    const selectAwal = document.getElementById("awal");
+    const selectTujuan = document.getElementById("tujuan");
+
+    try {
+
+        const response = await fetch("/api/locations");
+
+        if (!response.ok) {
+            throw new Error("Gagal mengambil daftar lokasi");
+        }
+
+        const data = await response.json();
+
+        // Mengisi dropdown lokasi awal dan tujuan
+        [selectAwal, selectTujuan].forEach(select => {
+
+            select.innerHTML = "";
+
+            const pilihanAwal = document.createElement("option");
+
+            pilihanAwal.value = "";
+            pilihanAwal.textContent = "Pilih lokasi";
+
+            select.appendChild(pilihanAwal);
+
+            data.locations.forEach(item => {
+
+                const option = document.createElement("option");
+
+                option.value = item.id;
+                option.textContent =
+                    item.id + " - " + item.lokasi;
+
+                select.appendChild(option);
+            });
+
+        });
+
+        console.log("Berhasil memuat", data.locations.length, "lokasi");
+
+    }
+    catch (error) {
+
+        console.error("Gagal memuat lokasi:", error);
+
+        selectAwal.innerHTML =
+            '<option value="">Gagal memuat lokasi</option>';
+
+        selectTujuan.innerHTML =
+            '<option value="">Gagal memuat lokasi</option>';
+    }
+}
+
+// Menjalankan fungsi saat website dibuka
+muatDaftarLokasi();

@@ -1,0 +1,859 @@
+
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <unordered_set>
+#include <algorithm>
+#include <iomanip>
+#include <cmath>
+#include <cctype>
+#include <cstdint>
+
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include "include/nlohmann/json.hpp"
+
+using namespace std;
+using json = nlohmann::json;
+
+// =====================================
+// DATA GRAPH LOGITRACK
+// =====================================
+
+vector<vector<int>> graf;
+vector<string> namaLokasi;
+
+int totalData = 0;
+int dataValid = 0;
+int dataTidakValid = 0;
+int jumlahEdge = 0;
+
+
+// =====================================
+// MEMISAHKAN DATA CSV
+// =====================================
+
+vector<string> splitCSV(const string& line) {
+
+    vector<string> data;
+    string field;
+    bool inQuotes = false;
+
+    for (size_t i = 0; i < line.size(); i++) {
+
+        char c = line[i];
+
+        if (c == '"') {
+
+            if (inQuotes && i + 1 < line.size()
+                && line[i + 1] == '"') {
+
+                field += '"';
+                i++;
+            }
+            else {
+                inQuotes = !inQuotes;
+            }
+        }
+        else if (c == ',' && !inQuotes) {
+
+            data.push_back(field);
+            field.clear();
+        }
+        else {
+            field += c;
+        }
+    }
+
+    data.push_back(field);
+
+    return data;
+}
+
+
+// =====================================
+// MEMBERSIHKAN SPASI
+// =====================================
+
+string trim(string text) {
+
+    size_t awal = text.find_first_not_of(" \t\r\n");
+
+    if (awal == string::npos) {
+        return "";
+    }
+
+    size_t akhir = text.find_last_not_of(" \t\r\n");
+
+    return text.substr(awal, akhir - awal + 1);
+}
+
+
+// =====================================
+// MENGUBAH TEKS MENJADI ANGKA
+// =====================================
+
+bool parseDouble(string text, double& nilai) {
+
+    try {
+
+        text = trim(text);
+
+        size_t posisi;
+
+        nilai = stod(text, &posisi);
+
+        return posisi == text.size() && isfinite(nilai);
+    }
+    catch (...) {
+        return false;
+    }
+}
+
+
+// =====================================
+// MENCARI POSISI KOLOM CSV
+// =====================================
+
+int cariKolom(
+    const vector<string>& header,
+    const string& nama
+) {
+
+    for (size_t i = 0; i < header.size(); i++) {
+
+        if (trim(header[i]) == nama) {
+            return static_cast<int>(i);
+        }
+    }
+
+    return -1;
+}
+
+
+// =====================================
+// MEMBUAT VERTEX DARI KOORDINAT
+// =====================================
+
+int buatVertex(
+    double latitude,
+    double longitude,
+    unordered_map<string, int>& idLokasi
+) {
+
+    long long lat = llround(latitude * 100.0);
+    long long lon = llround(longitude * 100.0);
+
+    string key = to_string(lat) + "," + to_string(lon);
+
+    auto ditemukan = idLokasi.find(key);
+
+    if (ditemukan != idLokasi.end()) {
+        return ditemukan->second;
+    }
+
+    int id = static_cast<int>(namaLokasi.size());
+
+    ostringstream label;
+
+    label << fixed << setprecision(2)
+          << static_cast<double>(lat) / 100.0
+          << ", "
+          << static_cast<double>(lon) / 100.0;
+
+    idLokasi[key] = id;
+
+    namaLokasi.push_back(label.str());
+
+    graf.push_back(vector<int>());
+
+    return id;
+}
+
+
+// =====================================
+// MEMBANGUN GRAPH DARI DATASET
+// =====================================
+
+bool loadGraph() {
+
+    ifstream file("Data/amazon_delivery.csv");
+
+    if (!file.is_open()) {
+
+        cout << "Dataset tidak ditemukan!" << endl;
+        return false;
+    }
+
+    string baris;
+
+    if (!getline(file, baris)) {
+
+        cout << "Dataset kosong!" << endl;
+        return false;
+    }
+
+    vector<string> header = splitCSV(baris);
+
+    int idIndex = cariKolom(header, "Order_ID");
+    int slat = cariKolom(header, "Store_Latitude");
+    int slon = cariKolom(header, "Store_Longitude");
+    int dlat = cariKolom(header, "Drop_Latitude");
+    int dlon = cariKolom(header, "Drop_Longitude");
+
+    if (idIndex < 0 || slat < 0 || slon < 0 ||
+        dlat < 0 || dlon < 0) {
+
+        cout << "Kolom dataset tidak lengkap!" << endl;
+        return false;
+    }
+
+    unordered_map<string, int> idLokasi;
+    unordered_set<uint64_t> edgeUnik;
+
+    while (getline(file, baris)) {
+
+        if (trim(baris).empty()) {
+            continue;
+        }
+
+        totalData++;
+
+        vector<string> kolom = splitCSV(baris);
+
+        int terbesar = max({
+            idIndex, slat, slon, dlat, dlon
+        });
+
+        if (kolom.size() <= static_cast<size_t>(terbesar)) {
+
+            dataTidakValid++;
+            continue;
+        }
+
+        double storeLat, storeLon;
+        double dropLat, dropLon;
+
+        bool berhasil =
+            parseDouble(kolom[slat], storeLat) &&
+            parseDouble(kolom[slon], storeLon) &&
+            parseDouble(kolom[dlat], dropLat) &&
+            parseDouble(kolom[dlon], dropLon);
+
+        if (!berhasil ||
+            storeLat < -90 || storeLat > 90 ||
+            dropLat < -90 || dropLat > 90 ||
+            storeLon < -180 || storeLon > 180 ||
+            dropLon < -180 || dropLon > 180 ||
+            (storeLat == 0 && storeLon == 0) ||
+            (dropLat == 0 && dropLon == 0)) {
+
+            dataTidakValid++;
+            continue;
+        }
+
+        dataValid++;
+
+        int asal = buatVertex(
+            storeLat, storeLon, idLokasi
+        );
+
+        int tujuan = buatVertex(
+            dropLat, dropLon, idLokasi
+        );
+
+        if (asal == tujuan) {
+            continue;
+        }
+
+        uint64_t kodeEdge =
+            (static_cast<uint64_t>(asal) << 32)
+            | static_cast<uint32_t>(tujuan);
+
+        if (edgeUnik.insert(kodeEdge).second) {
+
+            graf[asal].push_back(tujuan);
+        }
+    }
+
+    jumlahEdge = static_cast<int>(edgeUnik.size());
+
+    file.close();
+
+    return true;
+}
+
+
+// =====================================
+// ALGORITMA DEPTH FIRST SEARCH
+// =====================================
+
+bool dfs(
+    int sekarang,
+    int tujuan,
+    vector<bool>& visited,
+    vector<int>& parent,
+    vector<int>& urutan
+) {
+
+    visited[sekarang] = true;
+
+    urutan.push_back(sekarang);
+
+    if (sekarang == tujuan) {
+        return true;
+    }
+
+    for (int tetangga : graf[sekarang]) {
+
+        if (!visited[tetangga]) {
+
+            parent[tetangga] = sekarang;
+
+            if (dfs(
+                tetangga,
+                tujuan,
+                visited,
+                parent,
+                urutan
+            )) {
+
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+// =====================================
+// MEMPROSES PENCARIAN DFS
+// =====================================
+
+json cariRute(int awal, int tujuan) {
+
+    int jumlahVertex = static_cast<int>(graf.size());
+
+    json hasil;
+
+    if (awal < 0 || tujuan < 0 ||
+        awal >= jumlahVertex ||
+        tujuan >= jumlahVertex) {
+
+        hasil["success"] = false;
+        hasil["pesan"] = "ID lokasi tidak valid.";
+
+        return hasil;
+    }
+
+    vector<bool> visited(jumlahVertex, false);
+    vector<int> parent(jumlahVertex, -1);
+    vector<int> urutan;
+
+    bool ditemukan = dfs(
+        awal,
+        tujuan,
+        visited,
+        parent,
+        urutan
+    );
+
+    hasil["success"] = true;
+    hasil["terhubung"] = ditemukan;
+
+    hasil["awal_id"] = awal;
+    hasil["tujuan_id"] = tujuan;
+
+    hasil["awal"] = namaLokasi[awal];
+    hasil["tujuan"] = namaLokasi[tujuan];
+
+    hasil["urutan"] = json::array();
+    hasil["jalur"] = json::array();
+
+    for (int id : urutan) {
+
+        hasil["urutan"].push_back({
+            {"id", id},
+            {"lokasi", namaLokasi[id]}
+        });
+    }
+
+    if (ditemukan) {
+
+        vector<int> jalur;
+
+        int titik = tujuan;
+
+        while (titik != -1) {
+
+            jalur.push_back(titik);
+            titik = parent[titik];
+        }
+
+        reverse(jalur.begin(), jalur.end());
+
+        for (int id : jalur) {
+
+            hasil["jalur"].push_back({
+                {"id", id},
+                {"lokasi", namaLokasi[id]}
+            });
+        }
+    }
+
+    hasil["jumlah_dikunjungi"] = urutan.size();
+    hasil["kompleksitas"] = "O(V + E)";
+
+    return hasil;
+}
+
+
+// =====================================
+// MEMBACA FILE WEBSITE
+// =====================================
+
+string bacaFile(const string& namaFile) {
+
+    ifstream file(namaFile, ios::binary);
+
+    if (!file.is_open()) {
+        return "";
+    }
+
+    stringstream isi;
+
+    isi << file.rdbuf();
+
+    return isi.str();
+}
+
+
+// =====================================
+// MENGIRIM DATA KE BROWSER
+// =====================================
+
+bool kirimData(SOCKET client, const string& data) {
+
+    size_t terkirim = 0;
+
+    while (terkirim < data.size()) {
+
+        int hasil = send(
+            client,
+            data.data() + terkirim,
+            static_cast<int>(data.size() - terkirim),
+            0
+        );
+
+        if (hasil <= 0) {
+            return false;
+        }
+
+        terkirim += static_cast<size_t>(hasil);
+    }
+
+    return true;
+}
+
+
+void kirimRespons(
+    SOCKET client,
+    const string& status,
+    const string& tipe,
+    const string& isi
+) {
+
+    string header =
+        "HTTP/1.1 " + status + "\r\n" +
+        "Content-Type: " + tipe + "\r\n" +
+        "Content-Length: " + to_string(isi.size()) + "\r\n" +
+        "Connection: close\r\n" +
+        "Cache-Control: no-cache\r\n\r\n";
+
+    kirimData(client, header + isi);
+}
+
+
+// =====================================
+// MENERIMA PERMINTAAN HTTP
+// =====================================
+
+bool terimaRequest(
+    SOCKET client,
+    string& header,
+    string& body
+) {
+
+    string data;
+    char buffer[4096];
+
+    size_t posisiHeader = string::npos;
+    size_t panjangBody = 0;
+
+    while (posisiHeader == string::npos) {
+
+        int jumlah = recv(
+            client, buffer, sizeof(buffer), 0
+        );
+
+        if (jumlah <= 0) {
+            return false;
+        }
+
+        data.append(buffer, jumlah);
+
+        posisiHeader = data.find("\r\n\r\n");
+
+        if (data.size() > 1000000) {
+            return false;
+        }
+    }
+
+    string isiHeader = data.substr(0, posisiHeader);
+
+    istringstream pembaca(isiHeader);
+    string barisHeader;
+
+    while (getline(pembaca, barisHeader)) {
+
+        size_t titikDua = barisHeader.find(':');
+
+        if (titikDua == string::npos) {
+            continue;
+        }
+
+        string nama = trim(barisHeader.substr(0, titikDua));
+
+        transform(
+            nama.begin(), nama.end(),
+            nama.begin(),
+            [](unsigned char c) {
+                return static_cast<char>(tolower(c));
+            }
+        );
+
+        if (nama == "content-length") {
+
+            try {
+                panjangBody = stoull(
+                    trim(barisHeader.substr(titikDua + 1))
+                );
+            }
+            catch (...) {
+                return false;
+            }
+        }
+    }
+
+    if (panjangBody > 1000000) {
+        return false;
+    }
+
+    size_t awalBody = posisiHeader + 4;
+
+    while (data.size() < awalBody + panjangBody) {
+
+        int jumlah = recv(
+            client, buffer, sizeof(buffer), 0
+        );
+
+        if (jumlah <= 0) {
+            return false;
+        }
+
+        data.append(buffer, jumlah);
+    }
+
+    header = isiHeader;
+    body = data.substr(awalBody, panjangBody);
+
+    return true;
+}
+
+
+// =====================================
+// MEMPROSES PERMINTAAN BROWSER
+// =====================================
+
+void prosesPermintaan(SOCKET client) {
+
+    string header, body;
+
+    if (!terimaRequest(client, header, body)) {
+        return;
+    }
+
+    istringstream pembaca(header);
+
+    string metode, alamat, versi;
+
+    pembaca >> metode >> alamat >> versi;
+
+    // HALAMAN WEBSITE
+
+    if (metode == "GET") {
+
+        string namaFile;
+        string tipe;
+
+        if (alamat == "/" || alamat == "/index.html") {
+
+            namaFile = "public/index.html";
+            tipe = "text/html; charset=utf-8";
+        }
+        else if (alamat == "/style.css") {
+
+            namaFile = "public/style.css";
+            tipe = "text/css; charset=utf-8";
+        }
+        else if (alamat == "/script.js") {
+
+            namaFile = "public/script.js";
+            tipe = "application/javascript; charset=utf-8";
+        }
+
+        if (!namaFile.empty()) {
+
+            string isi = bacaFile(namaFile);
+
+            if (isi.empty()) {
+
+                kirimRespons(
+                    client,
+                    "404 Not Found",
+                    "text/plain",
+                    "File tidak ditemukan."
+                );
+            }
+            else {
+
+                kirimRespons(client, "200 OK", tipe, isi);
+
+                cout << "File berhasil dikirim: "
+                     << namaFile << endl;
+            }
+
+            return;
+        }
+    }
+
+    // API PENCARIAN DFS
+
+    if (metode == "POST" && alamat == "/api/dfs") {
+
+        try {
+
+            json input = json::parse(body);
+
+            if (!input.contains("awal") ||
+                !input.contains("tujuan") ||
+                !input["awal"].is_number_integer() ||
+                !input["tujuan"].is_number_integer()) {
+
+                kirimRespons(
+                    client,
+                    "400 Bad Request",
+                    "application/json",
+                    R"({"success":false,"pesan":"Input lokasi tidak valid."})"
+                );
+
+                return;
+            }
+
+            int awal = input["awal"].get<int>();
+            int tujuan = input["tujuan"].get<int>();
+
+            json hasil = cariRute(awal, tujuan);
+
+            string status =
+                hasil["success"].get<bool>()
+                ? "200 OK"
+                : "400 Bad Request";
+
+            kirimRespons(
+                client,
+                status,
+                "application/json; charset=utf-8",
+                hasil.dump()
+            );
+
+            cout << "DFS diproses: "
+                 << awal << " -> " << tujuan << endl;
+        }
+        catch (...) {
+
+            kirimRespons(
+                client,
+                "400 Bad Request",
+                "application/json",
+                R"({"success":false,"pesan":"Format JSON tidak valid."})"
+            );
+        }
+
+        return;
+    }
+
+    // API STATISTIK DATASET
+
+    if (metode == "GET" && alamat == "/api/stats") {
+
+        json statistik;
+
+        statistik["total_data"] = totalData;
+        statistik["data_valid"] = dataValid;
+        statistik["data_tidak_valid"] = dataTidakValid;
+        statistik["vertex"] = namaLokasi.size();
+        statistik["edge"] = jumlahEdge;
+
+        kirimRespons(
+            client,
+            "200 OK",
+            "application/json; charset=utf-8",
+            statistik.dump()
+        );
+
+        return;
+    }
+
+    // API DAFTAR LOKASI
+if (metode == "GET" && alamat == "/api/locations") {
+
+    json daftar = json::array();
+
+    for (size_t i = 0; i < namaLokasi.size(); i++) {
+
+        daftar.push_back({
+            {"id", i},
+            {"lokasi", namaLokasi[i]}
+        });
+    }
+
+    json response;
+    response["locations"] = daftar;
+
+    kirimRespons(
+        client,
+        "200 OK",
+        "application/json; charset=utf-8",
+        response.dump()
+    );
+
+    return;
+}
+
+    kirimRespons(
+        client,
+        "404 Not Found",
+        "text/plain",
+        "Halaman atau API tidak ditemukan."
+    );
+}
+
+
+// =====================================
+// PROGRAM UTAMA SERVER
+// =====================================
+
+int main() {
+
+    cout << "Memuat dataset Amazon..." << endl;
+
+    if (!loadGraph()) {
+
+        cout << "Gagal membentuk Graph!" << endl;
+        return 1;
+    }
+
+    cout << "Dataset berhasil dimuat!" << endl;
+
+    cout << "Total data: " << totalData << endl;
+    cout << "Data valid: " << dataValid << endl;
+    cout << "Jumlah Vertex: " << graf.size() << endl;
+    cout << "Jumlah Edge: " << jumlahEdge << endl;
+
+    WSADATA wsaData;
+
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+
+        cout << "Winsock gagal dijalankan!" << endl;
+        return 1;
+    }
+
+    SOCKET serverSocket = socket(
+        AF_INET,
+        SOCK_STREAM,
+        IPPROTO_TCP
+    );
+
+    if (serverSocket == INVALID_SOCKET) {
+
+        cout << "Socket gagal dibuat!" << endl;
+        WSACleanup();
+
+        return 1;
+    }
+
+    sockaddr_in alamatServer{};
+
+    alamatServer.sin_family = AF_INET;
+    alamatServer.sin_addr.s_addr = htonl(INADDR_ANY);
+    alamatServer.sin_port = htons(8080);
+
+    if (bind(
+        serverSocket,
+        reinterpret_cast<sockaddr*>(&alamatServer),
+        sizeof(alamatServer)
+    ) == SOCKET_ERROR) {
+
+        cout << "Bind gagal: "
+             << WSAGetLastError() << endl;
+
+        closesocket(serverSocket);
+        WSACleanup();
+
+        return 1;
+    }
+
+    if (listen(serverSocket, SOMAXCONN) == SOCKET_ERROR) {
+
+        cout << "Server gagal dijalankan!" << endl;
+
+        closesocket(serverSocket);
+        WSACleanup();
+
+        return 1;
+    }
+
+    cout << "\n==================================" << endl;
+    cout << "        LOGITRACK SERVER          " << endl;
+    cout << "==================================" << endl;
+
+    cout << "http://127.0.0.1:8080" << endl;
+    cout << "Menunggu permintaan browser..." << endl;
+
+    while (true) {
+
+        SOCKET clientSocket = accept(
+            serverSocket,
+            nullptr,
+            nullptr
+        );
+
+        if (clientSocket == INVALID_SOCKET) {
+            continue;
+        }
+
+        prosesPermintaan(clientSocket);
+
+        closesocket(clientSocket);
+    }
+
+    closesocket(serverSocket);
+    WSACleanup();
+
+    return 0;
+}
