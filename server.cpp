@@ -11,7 +11,7 @@
 #include <cmath>
 #include <cctype>
 #include <cstdint>
-
+#include <chrono>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include "include/nlohmann/json.hpp"
@@ -574,6 +574,271 @@ bool terimaRequest(
     return true;
 }
 
+// =============================================
+// BENCHMARK DFS FOREST - ITERATIF VS REKURSIF
+// =============================================
+
+struct BenchmarkFrame {
+    int vertex;
+    size_t indeksTetangga;
+};
+
+// DFS FOREST REKURSIF
+void benchmarkDFSRekursifBantu(
+    int vertex,
+    const vector<vector<int>>& graph,
+    vector<bool>& visited,
+    vector<int>& urutan
+) {
+    visited[vertex] = true;
+    urutan.push_back(vertex);
+
+    for (int tetangga : graph[vertex]) {
+
+        if (tetangga >= 0 &&
+            static_cast<size_t>(tetangga) < graph.size() &&
+            !visited[tetangga]) {
+
+            benchmarkDFSRekursifBantu(
+                tetangga,
+                graph,
+                visited,
+                urutan
+            );
+        }
+    }
+}
+
+vector<int> benchmarkDFSRekursif(
+    const vector<vector<int>>& graph
+) {
+    vector<bool> visited(graph.size(), false);
+    vector<int> urutan;
+
+    urutan.reserve(graph.size());
+
+    for (size_t i = 0; i < graph.size(); i++) {
+
+        if (!visited[i]) {
+
+            benchmarkDFSRekursifBantu(
+                static_cast<int>(i),
+                graph,
+                visited,
+                urutan
+            );
+        }
+    }
+
+    return urutan;
+}
+
+// DFS FOREST ITERATIF
+vector<int> benchmarkDFSIteratif(
+    const vector<vector<int>>& graph
+) {
+    vector<bool> visited(graph.size(), false);
+    vector<int> urutan;
+
+    urutan.reserve(graph.size());
+
+    vector<BenchmarkFrame> tumpukan;
+
+    for (size_t awal = 0; awal < graph.size(); awal++) {
+
+        if (visited[awal]) {
+            continue;
+        }
+
+        visited[awal] = true;
+        urutan.push_back(static_cast<int>(awal));
+
+        tumpukan.push_back({
+            static_cast<int>(awal), 0
+        });
+
+        while (!tumpukan.empty()) {
+
+            BenchmarkFrame& frame = tumpukan.back();
+
+            if (frame.indeksTetangga >=
+                graph[frame.vertex].size()) {
+
+                tumpukan.pop_back();
+                continue;
+            }
+
+            int tetangga =
+                graph[frame.vertex][frame.indeksTetangga];
+
+            frame.indeksTetangga++;
+
+            if (tetangga < 0 ||
+                static_cast<size_t>(tetangga) >= graph.size() ||
+                visited[tetangga]) {
+
+                continue;
+            }
+
+            visited[tetangga] = true;
+            urutan.push_back(tetangga);
+
+            tumpukan.push_back({tetangga, 0});
+        }
+    }
+
+    return urutan;
+}
+
+// MENGHASILKAN DATA BENCHMARK
+json buatBenchmarkDFS(size_t ukuranDipilih = 0) {
+
+    size_t totalVertex = graf.size();
+
+    json dataBenchmark = json::array();
+
+    if (totalVertex == 0) {
+        return dataBenchmark;
+    }
+
+   
+// Menentukan ukuran input benchmark
+vector<size_t> ukuranInput;
+
+if (ukuranDipilih > 0) {
+
+    // Hanya menguji ukuran yang dipilih
+    if (ukuranDipilih > totalVertex) {
+        return dataBenchmark;
+    }
+
+    ukuranInput.push_back(ukuranDipilih);
+
+} else {
+
+    // Menguji seluruh variasi ukuran input
+    ukuranInput = {
+        10, 20, 50, 100, 250,
+        500, 1000, 1500, 2000, 2500
+    };
+
+    ukuranInput.erase(
+        remove_if(
+            ukuranInput.begin(),
+            ukuranInput.end(),
+            [totalVertex](size_t n) {
+                return n > totalVertex;
+            }
+        ),
+        ukuranInput.end()
+    );
+
+    if (ukuranInput.empty() ||
+        ukuranInput.back() != totalVertex) {
+
+        ukuranInput.push_back(totalVertex);
+    }
+}
+
+
+    const int BATCH = 10;
+    const int ULANG = 100;
+
+    for (size_t n : ukuranInput) {
+
+        // Membentuk subgraph
+        vector<vector<int>> graphUji(n);
+
+        size_t jumlahEdgeUji = 0;
+
+        for (size_t i = 0; i < n; i++) {
+
+            for (int tetangga : graf[i]) {
+
+                if (tetangga >= 0 &&
+                    static_cast<size_t>(tetangga) < n) {
+
+                    graphUji[i].push_back(tetangga);
+                    jumlahEdgeUji++;
+                }
+            }
+        }
+
+        // Validasi awal
+        vector<int> hasilIteratif =
+            benchmarkDFSIteratif(graphUji);
+
+        vector<int> hasilRekursif =
+            benchmarkDFSRekursif(graphUji);
+
+        bool konsisten =
+            hasilIteratif == hasilRekursif &&
+            hasilIteratif.size() == n;
+
+        double totalIteratif = 0.0;
+        double totalRekursif = 0.0;
+
+        // Pengukuran satu batch
+        auto ukur = [&](
+            bool iteratif,
+            vector<int>& hasil
+        ) -> double {
+
+            auto mulai = chrono::steady_clock::now();
+
+            for (int r = 0; r < ULANG; r++) {
+
+                if (iteratif) {
+                    hasil = benchmarkDFSIteratif(graphUji);
+                } else {
+                    hasil = benchmarkDFSRekursif(graphUji);
+                }
+            }
+
+            auto selesai = chrono::steady_clock::now();
+
+            return chrono::duration<double, micro>(
+                selesai - mulai
+            ).count() / ULANG;
+        };
+
+        // Pengukuran bergantian
+        for (int batch = 0; batch < BATCH; batch++) {
+
+            if (batch % 2 == 0) {
+
+                totalIteratif += ukur(true, hasilIteratif);
+                totalRekursif += ukur(false, hasilRekursif);
+
+            } else {
+
+                totalRekursif += ukur(false, hasilRekursif);
+                totalIteratif += ukur(true, hasilIteratif);
+            }
+        }
+
+        konsisten =
+            konsisten &&
+            hasilIteratif == hasilRekursif &&
+            hasilIteratif.size() == n;
+
+        double rataIteratif = totalIteratif / BATCH;
+        double rataRekursif = totalRekursif / BATCH;
+
+        dataBenchmark.push_back({
+            {"vertex", n},
+            {"edge", jumlahEdgeUji},
+            {"dikunjungi", hasilIteratif.size()},
+            {"iteratif", rataIteratif},
+            {"rekursif", rataRekursif},
+            {"validasi", konsisten ? "SAMA" : "BERBEDA"}
+        });
+    }
+
+    return dataBenchmark;
+}
+
+
 
 // =====================================
 // MEMPROSES PERMINTAAN BROWSER
@@ -744,6 +1009,108 @@ if (metode == "GET" && alamat == "/api/locations") {
 
     return;
 }
+
+// =============================================
+// API BENCHMARK DFS
+// =============================================
+
+if (metode == "POST" && alamat == "/api/benchmark") {
+
+    try {
+
+        json input = json::parse(body);
+
+        // Memeriksa format input
+        if (!input.is_object()) {
+
+            kirimRespons(
+                client,
+                "400 Bad Request",
+                "application/json; charset=utf-8",
+                R"({"success":false,"pesan":"Format input tidak valid."})"
+            );
+
+            return;
+        }
+
+        // 0 berarti semua ukuran input
+        size_t ukuranDipilih = 0;
+
+        if (input.contains("vertex")) {
+
+            if (!input["vertex"].is_number_integer()) {
+
+                kirimRespons(
+                    client,
+                    "400 Bad Request",
+                    "application/json; charset=utf-8",
+                    R"({"success":false,"pesan":"Ukuran vertex harus berupa bilangan bulat."})"
+                );
+
+                return;
+            }
+
+            long long nilaiVertex =
+                input["vertex"].get<long long>();
+
+            if (nilaiVertex < 0 ||
+                static_cast<unsigned long long>(nilaiVertex) >
+                graf.size()) {
+
+                kirimRespons(
+                    client,
+                    "400 Bad Request",
+                    "application/json; charset=utf-8",
+                    R"({"success":false,"pesan":"Ukuran input tidak valid."})"
+                );
+
+                return;
+            }
+
+            ukuranDipilih =
+                static_cast<size_t>(nilaiVertex);
+        }
+
+        // Menjalankan benchmark sesuai pilihan
+        json response;
+
+        response["success"] = true;
+        response["selected_vertex"] = ukuranDipilih;
+        response["data"] = buatBenchmarkDFS(ukuranDipilih);
+
+        kirimRespons(
+            client,
+            "200 OK",
+            "application/json; charset=utf-8",
+            response.dump()
+        );
+
+        cout << "Benchmark DFS berhasil diproses: "
+             << (ukuranDipilih == 0
+                 ? "Semua ukuran"
+                 : to_string(ukuranDipilih) + " vertex")
+             << endl;
+
+        return;
+
+    } catch (const exception& error) {
+
+        json response;
+
+        response["success"] = false;
+        response["pesan"] = error.what();
+
+        kirimRespons(
+            client,
+            "500 Internal Server Error",
+            "application/json; charset=utf-8",
+            response.dump()
+        );
+
+        return;
+    }
+}
+
 
     kirimRespons(
         client,

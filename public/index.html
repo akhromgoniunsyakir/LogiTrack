@@ -164,6 +164,193 @@
 
 </section>
 
+<!-- =====================================
+     ANALISIS PERFORMA ALGORITMA
+====================================== -->
+
+<section class="benchmark-section" id="benchmarkSection">
+
+    <div class="benchmark-heading">
+        <span class="benchmark-eyebrow">
+            PERFORMANCE ANALYTICS
+        </span>
+
+        <h2>Analisis Performa Algoritma</h2>
+
+        <p>
+            Perbandingan efisiensi DFS Iteratif dan
+            DFS Rekursif berdasarkan variasi ukuran input.
+        </p>
+    </div>
+
+    <!-- PENGATURAN BENCHMARK -->
+    <div class="benchmark-panel">
+
+        <div class="benchmark-controls">
+
+            <div>
+                <label for="benchmarkAlgorithm">
+                    Pilih Algoritma
+                </label>
+
+                <select id="benchmarkAlgorithm">
+                    <option value="both">
+                        Bandingkan Keduanya
+                    </option>
+
+                    <option value="iteratif">
+                        DFS Iteratif
+                    </option>
+
+                    <option value="rekursif">
+                        DFS Rekursif
+                    </option>
+                </select>
+            </div>
+
+            <div>
+                <label for="benchmarkInputSize">
+                    Ukuran Input (Vertex)
+                </label>
+
+                <select id="benchmarkInputSize">
+                    <option value="all">
+                        Semua Ukuran Input
+                    </option>
+                </select>
+            </div>
+
+            <button
+                type="button"
+                id="btnBenchmark"
+            >
+                Jalankan Benchmark
+            </button>
+
+        </div>
+
+        <div
+            id="benchmarkStatus"
+            class="benchmark-status"
+            role="status"
+        >
+            Klik Jalankan Benchmark untuk mengambil
+            hasil pengukuran dari server.
+        </div>
+
+    </div>
+
+    <!-- RINGKASAN HASIL -->
+    <div class="benchmark-stats">
+
+        <div class="benchmark-stat-card">
+            <span>DFS Iteratif</span>
+            <h3 id="benchmarkIterativeTime">-</h3>
+            <small>Microseconds (µs)</small>
+        </div>
+
+        <div class="benchmark-stat-card">
+            <span>DFS Rekursif</span>
+            <h3 id="benchmarkRecursiveTime">-</h3>
+            <small>Microseconds (µs)</small>
+        </div>
+
+        <div class="benchmark-stat-card">
+            <span>Total Vertex</span>
+            <h3 id="benchmarkVisited">-</h3>
+            <small>Vertex dikunjungi</small>
+        </div>
+
+        <div class="benchmark-stat-card">
+            <span>Validasi</span>
+            <h3 id="benchmarkValidation">-</h3>
+            <small>Konsistensi hasil DFS</small>
+        </div>
+
+    </div>
+
+    <!-- TABEL PERBANDINGAN -->
+    <div class="benchmark-panel">
+
+        <div class="benchmark-subheading">
+            <h3>Tabel Perbandingan Running Time</h3>
+
+            <p>
+                Hasil pengukuran aktual kedua algoritma.
+            </p>
+        </div>
+                <button
+            type="button"
+            id="btnExportBenchmark"
+            class="benchmark-export-button"
+            disabled
+        >
+            Unduh Hasil Benchmark (CSV)
+        </button>
+
+        <div class="benchmark-table-wrapper">
+       
+            <table class="benchmark-table">
+
+                <thead>
+                    <tr>
+                        <th>Input Size</th>
+                        <th>Edge</th>
+                        <th>Dikunjungi</th>
+                        <th>DFS Iteratif (µs)</th>
+                        <th>DFS Rekursif (µs)</th>
+                        <th>Validasi</th>
+                    </tr>
+                </thead>
+
+                <tbody id="benchmarkTableBody">
+                    <tr>
+                        <td colspan="6">
+                            Belum ada hasil benchmark.
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- GRAFIK RUNNING TIME -->
+    <div class="benchmark-panel">
+
+        <div class="benchmark-subheading">
+            <h3>Grafik Perbandingan Running Time</h3>
+
+            <p>
+                Visualisasi waktu eksekusi DFS Iteratif
+                dan DFS Rekursif.
+            </p>
+        </div>
+
+        <div
+            id="benchmarkChart"
+            class="benchmark-chart"
+        >
+            Grafik akan ditampilkan setelah
+            benchmark berhasil dijalankan.
+        </div>
+
+        <div class="benchmark-legend">
+            <span class="legend-iteratif">
+                DFS Iteratif
+            </span>
+
+            <span class="legend-rekursif">
+                DFS Rekursif
+            </span>
+        </div>
+
+    </div>
+
+</section>
+
         <footer>
             <p>
                 LogiTrack | Analisis Kompleksitas Algoritma
