@@ -488,23 +488,31 @@ bool kirimData(SOCKET client, const string& data) {
 }
 
 
+
 void kirimRespons(
     SOCKET client,
     const string& status,
     const string& tipe,
     const string& isi
 ) {
-
     string header =
         "HTTP/1.1 " + status + "\r\n" +
         "Content-Type: " + tipe + "\r\n" +
         "Content-Length: " + to_string(isi.size()) + "\r\n" +
         "Connection: close\r\n" +
-        "Cache-Control: no-cache\r\n\r\n";
+        "Cache-Control: no-cache\r\n" +
+
+        // CORS untuk frontend Vercel LogiTrack
+        "Access-Control-Allow-Origin: https://logitrack-rho-ochre.vercel.app\r\n" +
+        "Vary: Origin\r\n" +
+        "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
+        "Access-Control-Allow-Headers: Content-Type\r\n" +
+        "Access-Control-Max-Age: 86400\r\n" +
+
+        "\r\n";
 
     kirimData(client, header + isi);
 }
-
 
 // =====================================
 // MENERIMA PERMINTAAN HTTP
@@ -885,6 +893,19 @@ void prosesPermintaan(SOCKET client) {
     string metode, alamat, versi;
 
     pembaca >> metode >> alamat >> versi;
+
+
+    // Menangani CORS Preflight Request
+    if (metode == "OPTIONS") {
+        kirimRespons(
+            client,
+           "200 OK",
+            "text/plain; charset=utf-8",
+            ""
+        );
+
+        return;
+    }
 
     // HALAMAN WEBSITE
 
