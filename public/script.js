@@ -1,4 +1,6 @@
-
+// URL Backend LogiTrack di SnapDeploy
+const API_BASE_URL =
+    "https://logitrack-0957d.containers.snapdeploy.app";
 const tombol = document.getElementById("btnCari");
 const hasil = document.getElementById("hasil");
 const areaGraf = document.getElementById("graphCanvas");
@@ -188,16 +190,18 @@ tombol.addEventListener("click", async function () {
 
     try {
 
-        const response = await fetch("/api/dfs", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                awal: awal,
-                tujuan: tujuan
-            })
-        });
+    
+const response = await fetch(`${API_BASE_URL}/api/dfs`, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        awal: awal,
+        tujuan: tujuan
+    })
+});
+
 
         const data = await response.json();
 
@@ -245,7 +249,9 @@ tombol.addEventListener("click", async function () {
 async function muatStatistik() {
 
     try {
-        const response = await fetch("/api/stats");
+     const response = await fetch(
+        `${API_BASE_URL}/api/stats`
+    );
         const data = await response.json();
 
         document.getElementById("statValid").textContent =
@@ -279,7 +285,10 @@ async function muatDaftarLokasi() {
 
     try {
 
-        const response = await fetch("/api/locations");
+     const response = await fetch(
+    `       ${API_BASE_URL}/api/locations`
+    );
+
 
         if (!response.ok) {
             throw new Error("Gagal mengambil daftar lokasi");
@@ -880,7 +889,7 @@ const selectedVertex =
         ? 0
         : Number(inputSelect.value);
 
-const response = await fetch("/api/benchmark", {
+const response = await fetch(`${API_BASE_URL}/api/benchmark`, {
     method: "POST",
     headers: {
         "Content-Type": "application/json"
