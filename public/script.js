@@ -785,24 +785,47 @@ function exportBenchmarkCSV() {
         "Validasi"
     ];
 
-    const rows = benchmarkData.map(item => [
-        item.vertex,
-        item.edge,
-        item.dikunjungi,
-        item.iteratif,
-        item.rekursif,
-        item.validasi
-    ]);
+    
+function formatCsvNumber(value) {
+    const number = Number(value);
+
+    return Number.isFinite(number)
+        ? number.toLocaleString("id-ID", {
+            useGrouping: false,
+            maximumFractionDigits: 10
+        })
+        : value;
+}
+
+const rows = benchmarkData.map(item => [
+    item.vertex,
+    item.edge,
+    item.dikunjungi,
+    formatCsvNumber(item.iteratif),
+    formatCsvNumber(item.rekursif),
+    item.validasi
+]);
+
+    
+    const delimiter = ";";
 
     const csvContent = [
-        ["LogiTrack - Benchmark DFS"],
-        ["Waktu Ekspor", new Date().toLocaleString("id-ID")],
-        [],
-        headers.map(csvEscape).join(","),
-        ...rows.map(row =>
-            row.map(csvEscape).join(",")
-        )
-    ].join("\r\n");
+        csvEscape("LogiTrack - Benchmark DFS"),
+
+    [
+            csvEscape("Waktu Ekspor"),
+            csvEscape(new Date().toLocaleString("id-ID"))
+    ].join(delimiter),
+
+    "",
+
+    headers.map(csvEscape).join(delimiter),
+
+    ...rows.map(row =>
+        row.map(csvEscape).join(delimiter)
+    )
+].join("\r\n");
+
 
     // BOM agar karakter CSV terbaca dengan baik di Excel
     const blob = new Blob(
