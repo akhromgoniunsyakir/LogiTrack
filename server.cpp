@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -12,9 +11,38 @@
 #include <cctype>
 #include <cstdint>
 #include <chrono>
-#include <winsock2.h>
-#include <ws2tcpip.h>
+#ifdef _WIN32
+    // Library jaringan Windows
+    #include <winsock2.h>
+    #include <ws2tcpip.h>
+#else
+    // Library jaringan Linux
+    #include <sys/types.h>
+    #include <sys/socket.h>
+    #include <netinet/in.h>
+    #include <arpa/inet.h>
+    #include <unistd.h>
+    #include <cerrno>
+
+    // Kompatibilitas tipe socket Windows
+    using SOCKET = int;
+    using WSADATA = int;
+
+    #define INVALID_SOCKET (-1)
+    #define SOCKET_ERROR (-1)
+    #define closesocket close
+    #define WSAGetLastError() errno
+    #define MAKEWORD(a, b) 0
+    #define WSACleanup() ((void)0)
+
+    inline int WSAStartup(unsigned short, WSADATA*) {
+        return 0;
+    }
+#endif
+
 #include "include/nlohmann/json.hpp"
+#include <cstdlib>
+#include <cerrno>
 
 using namespace std;
 using json = nlohmann::json;
@@ -1150,6 +1178,28 @@ int main() {
         return 1;
     }
 
+
+// Mengambil port dari environment variable
+int port = 8080;
+
+const char* portEnv = std::getenv("PORT");
+
+if (portEnv != nullptr) {
+    try {
+        port = std::stoi(portEnv);
+    }
+    catch (...) {
+        cerr << "PORT tidak valid!" << endl;
+        return 1;
+    }
+}
+
+if (port < 1 || port > 65535) {
+    cerr << "Nomor PORT di luar jangkauan!" << endl;
+    return 1;
+}
+
+
     SOCKET serverSocket = socket(
         AF_INET,
         SOCK_STREAM,
@@ -1168,7 +1218,7 @@ int main() {
 
     alamatServer.sin_family = AF_INET;
     alamatServer.sin_addr.s_addr = htonl(INADDR_ANY);
-    alamatServer.sin_port = htons(8080);
+    alamatServer.sin_port = htons(static_cast<unsigned short>(port));
 
     if (bind(
         serverSocket,
@@ -1199,7 +1249,16 @@ int main() {
     cout << "        LOGITRACK SERVER          " << endl;
     cout << "==================================" << endl;
 
-    cout << "http://127.0.0.1:8080" << endl;
+    cout << "LogiTrack Server aktif!" << endl;
+
+    cout << "Host: 0.0.0.0" << endl;
+    cout << "Port: " << port << endl;
+
+    if (portEnv == nullptr) {
+        cout << "URL Lokal: http://127.0.0.1:"
+            << port << endl;
+    }
+
     cout << "Menunggu permintaan browser..." << endl;
 
     while (true) {
